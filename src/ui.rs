@@ -765,10 +765,11 @@ fn fit_rest(
     let end_start = suffix_start(text, room);
     let cut_end = end_start > range.start;
     let start = if cut_end {
-        suffix_start(
-            &text[..range.start],
-            room.saturating_sub(ELLIPSIS.width()) / 3,
-        )
+        head_end
+            + suffix_start(
+                &text[head_end..range.start],
+                room.saturating_sub(ELLIPSIS.width()) / 3,
+            )
     } else {
         end_start
     };
@@ -1822,6 +1823,19 @@ mod tests {
         assert_eq!(
             shown(KUBECTL, &fitted),
             "kubectl ⋯ u-west-1 && ./deploy.sh notify"
+        );
+    }
+
+    #[test]
+    fn cuts_from_the_start_when_matches_begin_right_after_the_kept_start() {
+        let ranges = [
+            8..13,
+            KUBECTL.find("prod-eu").unwrap()..KUBECTL.find("-west").unwrap(),
+        ];
+
+        assert_eq!(
+            shown(KUBECTL, &fit(KUBECTL, &ranges, 40, 10, GAP)),
+            "kubectl apply -f k8s/prod/ --context=pr…"
         );
     }
 
