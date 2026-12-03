@@ -1,6 +1,6 @@
 [package]
 name = "istoria"
-version = "0.46.1"
+version = "0.46.2"
 edition = "2024"
 description = "A bash history finder that forgives typos"
 license = "MIT"
@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
-rusqlite = { version = "0.41", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 rustix = { version = "1", default-features = false, features = ["std", "stdio", "system", "termios"] }
 serde = { version = "1", features = ["derive"] }
 signal-hook = "0.3"
