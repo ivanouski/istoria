@@ -19,6 +19,37 @@ class IstoriarcTest < IstoriaTestCase
     assert_equal expected, bindings.sort
   end
 
+  def test_istoriarc_syncs_the_history_first_at_each_prompt_once
+    stdout, = Open3.capture3(rc_env('PROMPT_COMMAND' => 'echo mine'),
+                             *bash_with_istoriarc(%(. #{ISTORIARC}; echo "$PROMPT_COMMAND")))
+
+    assert_equal "__istoria_history_sync; echo mine\n", stdout
+  end
+
+  def test_istoriarc_leaves_prompt_command_alone_when_turned_off
+    stdout, = Open3.capture3(rc_env('PROMPT_COMMAND' => 'echo mine', 'ISTORIA_HISTORY_SYNC' => 'false'),
+                             *bash_with_istoriarc('echo "$PROMPT_COMMAND"; type -t __istoria_history_sync'))
+
+    assert_equal "echo mine\nfunction\n", stdout
+  end
+
+  def test_history_sync_keeps_the_exit_status
+    File.write(@history, '')
+    stdout, = Open3.capture3(rc_env('HISTFILE' => @history),
+                             *bash_with_istoriarc('false; __istoria_history_sync; echo $?'))
+
+    assert_equal "1\n", stdout
+  end
+
+  def test_history_sync_keeps_the_history_without_a_history_file
+    stdout, stderr, = Open3.capture3(rc_env({}),
+                                     *bash_with_istoriarc("unset HISTFILE; history -s 'echo kept'; " \
+                                                          '__istoria_history_sync; history'))
+
+    assert_includes stdout, 'echo kept'
+    refute_includes stderr, 'HISTFILE'
+  end
+
   def test_istoriarc_does_nothing_in_a_non_interactive_shell
     stdout, stderr, status = Open3.capture3({ 'PATH' => "#{ISTORIA_DIR}:#{ENV.fetch('PATH')}" },
                                             'bash', '--norc', '--noprofile', '-c',
@@ -279,6 +310,16 @@ class IstoriarcTest < IstoriaTestCase
     assert_equal ['$', 'echo fresh'], pane
   end
 
+  def test_saves_each_command_at_the_prompt_for_other_shells
+    File.write(@history, '')
+    start_bash
+
+    @session.type("echo fresh\r")
+    @session.wait_for { |lines| lines.first(3) == ['$ echo fresh', 'fresh', '$'] }
+
+    assert_equal "echo fresh\n", File.read(@history)
+  end
+
   def test_deleted_commands_leave_the_shell_history_at_the_next_prompt
     File.write(@history, "echo secret\necho keep\n")
     start_bash
@@ -308,5 +349,14 @@ class IstoriarcTest < IstoriaTestCase
     @session.type("history\r")
 
     assert_history ['    1  echo first', '    2  echo second', '    3  history']
+  end
+
+  private
+
+  def rc_env(env)
+    {
+      'PATH' => "#{ISTORIA_DIR}:#{ENV.fetch('PATH')}", 'PROMPT_COMMAND' => nil, 'ISTORIA_HISTORY_SYNC' => nil,
+      'HISTFILE' => File::NULL,
+    }.merge(env)
   end
 end

@@ -52,18 +52,16 @@ cp completions/_istoria ~/.local/share/bash-completion/completions/istoria
 
 ## Bash history
 
-istoria reads and edits `$HISTFILE`, which bash writes only on exit. Deleting needs each command
-saved at the prompt, and the file reloaded to drop deleted commands from the shell's history:
-
-```bash
-PROMPT_COMMAND="history -a; history -c; history -r${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
-```
+Bash writes `$HISTFILE` only on exit, so `.istoriarc` adds `history -a; history -c; history -r` to
+`PROMPT_COMMAND`: each command is saved at the prompt for other shells, and deleted ones leave the
+shell's history. Load `.istoriarc` after anything that overwrites `PROMPT_COMMAND`, and set
+`ISTORIA_HISTORY_SYNC=false` before it if yours syncs already.
 
 Optionally:
 
 ```bash
 shopt -s histappend      # append on exit instead of overwriting what other shells saved
-HISTTIMEFORMAT='%F %T '  # save when each command ran, istoria shows it
+HISTTIMEFORMAT='%F %T '  # save when each command ran, istoria shows it, keeps multi-line commands whole
 HISTSIZE=10000           # more than the 500 commands bash keeps by default
 HISTFILESIZE=10000
 ```

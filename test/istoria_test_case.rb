@@ -79,14 +79,14 @@ class IstoriaTestCase < Minitest::Test
       #{bashrc}
       PS1='#{ps1}'
       HISTFILE=#{@history}
-      PROMPT_COMMAND='history -a; history -c; history -r'
       . #{ISTORIARC}
     BASH
     ensure_config(File.join(@tmp_dir, '.config'))
     env = {
       'PATH' => "#{path}:#{ENV.fetch('PATH')}", 'HOME' => @tmp_dir, 'XDG_CONFIG_HOME' => nil, 'XDG_DATA_HOME' => nil,
       'INPUTRC' => File::NULL,
-      'TZ' => 'UTC', 'ISTORIA_SHELL_PROMPT' => nil, 'ISTORIA_PROMPT' => nil,
+      'TZ' => 'UTC', 'ISTORIA_SHELL_PROMPT' => nil, 'ISTORIA_PROMPT' => nil, 'ISTORIA_HISTORY_SYNC' => nil,
+      'PROMPT_COMMAND' => nil,
     }
     @session = TerminalSession.new(['bash', '--noprofile', '--rcfile', rc, '-i'], env:)
     @session.wait_for { |lines| !lines.first.empty? }

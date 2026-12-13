@@ -8,6 +8,21 @@
 (( BASH_VERSINFO[0] >= 4 )) || return
 command -v istoria > /dev/null || return
 
+# Saves each command at the prompt for other shells and reloads the file to
+# drop deleted ones. ISTORIA_HISTORY_SYNC=false turns it off.
+__istoria_history_sync() {
+  local status=$?
+  [[ -n ${HISTFILE-} ]] || return "${status}"
+  history -a
+  history -c
+  history -r
+  return "${status}"
+}
+
+if [[ ${ISTORIA_HISTORY_SYNC-} != false && ${PROMPT_COMMAND-} != *__istoria_history_sync* ]]; then
+  PROMPT_COMMAND="__istoria_history_sync${PROMPT_COMMAND:+; ${PROMPT_COMMAND}}"
+fi
+
 # Puts the command picked with istoria on the line, the arguments go to istoria
 # search too. It passes --print-query and --prompt itself, which istoria takes
 # once: ISTORIA_PROMPT sets the prompt.
